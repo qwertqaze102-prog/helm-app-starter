@@ -1,0 +1,42 @@
+name: release-chart
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Chart version to publish (without leading v)
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish-oci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Helm
+        run: |
+          curl -fsSL https://get.helm.sh/helm-v3.17.3-linux-amd64.tar.gz | tar -xz
+          sudo mv linux-amd64/helm /usr/local/bin/
+          rm -rf linux-amd64
+          helm version --short
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package and push chart to GHCR OCI
+        run: |
+          RAW_VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          VERSION="${RAW_VERSION#v}"
+          OWNER="${{ github.repository_owner }}"
+          OWNER="${OWNER,,}"
+          helm lint charts/app
+          helm package charts/app --version "${VERSION}" --destination dist
+          helm push "dist/app-${VERSION}.tgz" "oci://ghcr.io/${OWNER}/charts"
