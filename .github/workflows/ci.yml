@@ -28,3 +28,15 @@ jobs:
         run: |
           helm template demo charts/app -f examples/values-staging.yaml | kubeconform -strict -ignore-missing-schemas -summary
           helm template demo charts/app -f examples/values-production.yaml | kubeconform -strict -ignore-missing-schemas -summary
+      - name: Assert security and availability policy defaults
+        run: |
+          if helm template bad charts/app --set image.tag=latest >/dev/null 2>&1; then
+            echo "FAIL: schema must reject image.tag=latest"
+            exit 1
+          fi
+          RENDERED="$(helm template demo charts/app -f examples/values-production.yaml)"
+          echo "$RENDERED" | grep -q "runAsUser: 10001"
+          echo "$RENDERED" | grep -q "readOnlyRootFilesystem: true"
+          echo "$RENDERED" | grep -q "kind: PodDisruptionBudget"
+          echo "$RENDERED" | grep -q "kind: NetworkPolicy"
+          echo "Policy assertions OK"
