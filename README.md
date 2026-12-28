@@ -17,6 +17,14 @@ helm lint charts/app -f examples/values-production.yaml
 helm template payments charts/app -f examples/values-production.yaml | kubeconform -strict -ignore-missing-schemas -summary
 ```
 
+## Publish & install via GHCR OCI
+
+Tagging `v*` triggers [`.github/workflows/release-chart.yml`](./.github/workflows/release-chart.yml) to package and push the chart to `oci://ghcr.io/qwertqaze102-prog/charts/app`:
+
+```bash
+helm install my-app oci://ghcr.io/qwertqaze102-prog/charts/app --version 1.0.0 -f examples/values-production.yaml
+```
+
 ## License
 
 MIT
