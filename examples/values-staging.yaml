@@ -1,0 +1,13 @@
+replicaCount: 2
+image:
+  repository: ghcr.io/example/payments
+  tag: "1.8.0-rc.2"
+config:
+  LOG_LEVEL: debug
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+ingress:
+  enabled: true
+  host: payments-stage.example.com

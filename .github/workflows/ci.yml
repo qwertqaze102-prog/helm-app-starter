@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install helm and kubeconform
+        run: |
+          curl -fsSL https://get.helm.sh/helm-v3.17.3-linux-amd64.tar.gz | tar -xz
+          sudo mv linux-amd64/helm /usr/local/bin/
+          rm -rf linux-amd64
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz | tar -xz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+          helm version --short
+          kubeconform -v
+      - name: Lint chart (default, staging, production)
+        run: |
+          helm lint charts/app
+          helm lint charts/app -f examples/values-staging.yaml
+          helm lint charts/app -f examples/values-production.yaml
+      - name: Schema validate rendered manifests (kubeconform)
+        run: |
+          helm template demo charts/app -f examples/values-staging.yaml | kubeconform -strict -ignore-missing-schemas -summary
+          helm template demo charts/app -f examples/values-production.yaml | kubeconform -strict -ignore-missing-schemas -summary
